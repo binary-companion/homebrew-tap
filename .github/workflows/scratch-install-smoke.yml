@@ -1,0 +1,57 @@
+name: Scratch install smoke (Homebrew #7 / TimeTug #213)
+# Temporary, disposable. Lives only on this scratch branch; never merge.
+on:
+  push:
+    branches:
+      - scratch/smoke-7-213-20261209a
+permissions: {}
+jobs:
+  smoke:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Environment versions
+        run: |
+          set -x
+          sw_vers
+          uname -m
+          brew --version
+          brew config
+
+      - name: Clean baseline (tap, trust, cask absent)
+        run: |
+          set -u
+          fail=0
+          echo "== brew tap"; brew tap
+          if brew tap | grep -qx 'binary-companion/tap'; then echo "BASELINE FAIL: tap present"; fail=1; else echo "tap absent: OK"; fi
+          echo "== trust support"; brew trust --help || true
+          echo "== trust state (informational)"; brew trust --list 2>&1 || brew trust 2>&1 || true
+          if brew list --cask 2>/dev/null | grep -qx timetug; then echo "BASELINE FAIL: cask installed"; fail=1; else echo "cask absent: OK"; fi
+          if [ -e /Applications/TimeTug.app ]; then echo "BASELINE FAIL: app present"; fail=1; else echo "app absent: OK"; fi
+          exit $fail
+
+      - name: README commands (exact)
+        run: |
+          set -eux
+          brew tap binary-companion/tap
+          brew trust binary-companion/tap
+          brew install --cask timetug
+
+      - name: Verify install (no launch)
+        run: |
+          set -eu
+          brew list --cask --versions timetug
+          test -d /Applications/TimeTug.app
+          plist=/Applications/TimeTug.app/Contents/Info.plist
+          bid=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
+          short=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
+          echo "CFBundleIdentifier=$bid"
+          echo "CFBundleShortVersionString=$short"
+          echo "CFBundleVersion=$build"
+          cask_ver=$(brew list --cask --versions timetug | awk '{print $2}')
+          echo "cask version=$cask_ver"
+          test "$short" = "$cask_ver"
+          echo "== read-only signature info (informational)"
+          codesign -dv --verbose=2 /Applications/TimeTug.app 2>&1 || true
+          spctl --assess --type execute -vv /Applications/TimeTug.app 2>&1 || true

@@ -64,10 +64,12 @@ trust, `smoke-cask.sh contains` asserts the tapped clone has the triggering comm
   because a later merge may have moved `main` and the install follows `main`.
 - `/Applications/TimeTug.app/Contents/Info.plist`: `CFBundleIdentifier` = `com.timetug.app` and
   `CFBundleShortVersionString` = expected version.
-- `codesign --verify --deep --strict` passes and `xcrun stapler validate` finds the notarization ticket (both are
-  offline checks of the bundle; neither launches it).
+- `codesign --verify --deep --strict` and `xcrun stapler validate` are run as diagnostics: a failure prints a
+  GitHub `::warning::` with the reason and the run continues. They are not new mandatory gates: the smoke proves
+  the install and the version, not Apple's signing infrastructure. Both are offline checks of the bundle; neither
+  launches it.
 - Pre-checked 2026-12-09 on the published `TimeTug-3.1.0.dmg` (sha256 matches the cask): `com.timetug.app`, short
-  version `3.1.0`, strict codesign OK, ticket stapled. So all checks are expected to pass today.
+  version `3.1.0`, strict codesign OK, ticket stapled. So the diagnostics are expected to be quiet today.
 
 ### Least privilege
 
@@ -97,9 +99,10 @@ Residual risk: low. Expected failure mode is noise (image or Homebrew drift), no
 ## Testing
 
 - Unit: `scripts/tests/test-smoke-cask.sh` stubs `brew`, `codesign` and `xcrun` and builds fake bundles with
-  `PlistBuddy`; red before `smoke-cask.sh` exists, green after (19 cases: clean and each dirty baseline, missing
-  `brew trust`, commit contained or not, wrong id, wrong version, uninstalled cask, pre-release version, bad
-  signature, no ticket, usage). A real red: `smoke-cask.sh baseline` on a developer Mac that has the tap must fail.
+  `PlistBuddy`; red before `smoke-cask.sh` exists, green after (23 cases: a clean and each dirty baseline, missing
+  or unparseable `brew trust`, commit contained or not or the tap not a clone, wrong id, wrong version, uninstalled
+  cask, pre-release version, bad signature warning, no-ticket warning, usage). A real red: `smoke-cask.sh baseline`
+  on a developer Mac that has the tap must fail.
 - Static: `shellcheck` on both scripts; `actionlint` on the workflow (also run by `brew style` in `CI`), with a
   deliberate red (an untrusted `${{ }}` in `run:` is rejected) before green; grep gates for the trigger and
   permissions.
@@ -114,10 +117,11 @@ email, and the one-time install proof for #7.
 ## Review gates
 
 1. This design and the plan are reviewed before any workflow change.
-2. Workflow PR with `Fixes #16` (the `PR issue link` check fails a PR that mentions an issue without a closing
-   keyword, and #16 is one piece of work, so no sub-issue). Local test, shellcheck and actionlint output in the PR
-   body; `CI` and `PR issue link` green. Merging closes #16 before the hosted run; gate 5 reopens it on failure.
+2. Workflow PR that closes a deployment-only issue (`Fixes #<deployment issue>`) and mentions #16 only as
+   `Part of #16`. #16 stays open until the first hosted run passes; the merge must not auto-close it. Local test,
+   shellcheck and actionlint output in the PR body; `CI` and `PR issue link` green.
 3. Independent security review of trigger scope and least privilege, before merge.
 4. Scott merges (or approves the merge).
 5. After merge, one dispatch on `main`. The green run must show baseline, tap, contains, trust, install and verify.
-   Link it on #16 and make #16's body describe the final state. If the run fails, reopen #16 with the log link.
+   Link it on #16 and make #16's body describe the final state, then close #16. A failed run leaves #16 open with
+   the log link; a cancellation or missing run is not a pass.

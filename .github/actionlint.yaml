@@ -1,0 +1,7 @@
+# Configuration (rather than repository) variables this tap's workflows use.
+# `brew style` runs actionlint with this file when it lives at the tap root, so
+# any variable a workflow reads with `vars.` must be listed here or the audit
+# fails with "undefined configuration variable".
+config-variables:
+  - BREW_COMMIT_CLIENT_ID
+  - APP_ID

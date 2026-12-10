@@ -1,0 +1,46 @@
+# Installs the published TimeTug cask exactly as the README tells users to, on a fresh GitHub-hosted macOS runner,
+# and checks the installed app (issue #16; design: docs/superpowers/specs/2026-12-09-cask-install-smoke-design.md).
+# Trusted triggers only: a push to main that changes the cask (merged bump PRs) or a manual dispatch, never pull
+# requests. The token has no permissions beyond reading this public repository; no secrets or variables are used.
+# The checkout action is pinned to the same commit as ci.yml (the repository requires SHA pins).
+name: Install smoke
+on:
+  push:
+    branches: [main]
+    paths: [Casks/timetug.rb]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  TAP: binary-companion/tap
+jobs:
+  timetug:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record the runner and its Homebrew
+        run: |
+          sw_vers
+          uname -m
+          brew --version
+          env | grep '^HOMEBREW_' | sort || true
+      - name: Baseline is clean
+        run: scripts/smoke-cask.sh baseline "$TAP" timetug TimeTug.app
+      - name: brew tap binary-companion/tap
+        run: brew tap binary-companion/tap
+      - name: The tap contains the triggering commit
+        run: scripts/smoke-cask.sh contains "$TAP" "$GITHUB_SHA"
+      - name: brew trust binary-companion/tap
+        run: brew trust binary-companion/tap
+      - name: brew install --cask timetug
+        run: brew install --cask timetug
+      - name: Verify the installed app
+        run: |
+          scripts/smoke-cask.sh verify "$TAP" timetug TimeTug.app com.timetug.app
+          brew --version

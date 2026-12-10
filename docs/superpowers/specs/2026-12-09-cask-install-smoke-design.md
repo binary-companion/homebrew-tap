@@ -75,7 +75,7 @@ trust, `smoke-cask.sh contains` asserts the tapped clone has the triggering comm
 
 - `permissions: contents: read` (only for the checkout; the repo is public). No secrets, variables, environments or
   `HOMEBREW_GITHUB_API_TOKEN`; nothing added to `actionlint.yaml`.
-- One action: `actions/checkout` pinned to the commit `ci.yml` already uses (`3d3c42e…` v4) with
+- One action: `actions/checkout` pinned to the commit `ci.yml` already uses (`3d3c42e…` v7.0.1) with
   `persist-credentials: false`. This satisfies the repo's `sha_pinning_required` and GitHub-owned-only policy.
 - No `${{ }}` expressions in `run:` scripts; the only event datum used is `GITHUB_SHA` from the environment.
 - `defaults.run.shell: bash` (adds `-eo pipefail`), `timeout-minutes: 30`.

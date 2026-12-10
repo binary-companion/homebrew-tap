@@ -15,7 +15,7 @@
 - Work only in the worktree `/Users/scottobryan/Source/binary-companion/homebrew-tap-16` on branch `claude/16-cask-install-smoke` (created from `origin/main` at `b02d221`, no upstream). Never touch the original checkout `/Users/scottobryan/Source/binary-companion/homebrew-tap` (branch `claude/trust-tap`).
 - Trigger is exactly `push` on `main` with `paths: [Casks/timetug.rb]`, plus `workflow_dispatch`. No `pull_request`, `pull_request_target`, `workflow_run`, `schedule` or `issue*` triggers. Not a required check.
 - `permissions: contents: read` only. No secrets, `vars.`, environments, `HOMEBREW_GITHUB_API_TOKEN`, or edits to `.github/actionlint.yaml`.
-- Only `uses:` is `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4` (the pin `ci.yml` uses; the repo enforces SHA pins and GitHub-owned actions) with `persist-credentials: false`.
+- Only `uses:` is `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1` (the pin `ci.yml` uses; the repo enforces SHA pins and GitHub-owned actions) with `persist-credentials: false`.
 - No `${{ }}` inside `run:` scripts.
 - Do not change `ci.yml`, `bump.yml`, `pr-check.yml`, `track.yml`, `Casks/` or the README install commands.
 - Tests are written first. Commit only on the branch. Push, PR, merge, dispatch and settings changes happen only when Scott (or the coordinator on his behalf) authorizes them, at the gates marked **GATE**.
@@ -367,7 +367,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Record the runner and its Homebrew
@@ -404,7 +404,7 @@ grep -n 'uses:' "$f"
 git diff --stat origin/main -- .github/workflows/ci.yml .github/workflows/bump.yml .github/workflows/pr-check.yml .github/workflows/track.yml .github/actionlint.yaml Casks README.md
 ```
 
-Expected: `actionlint-ok`, `no-forbidden`, `1`, the one line `uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4`, `no-expr-in-run`, and an empty diff stat.
+Expected: `actionlint-ok`, `no-forbidden`, `1`, the one line `uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`, `no-expr-in-run`, and an empty diff stat.
 
 - [ ] **Step 4: Run CI's own style gate locally (optional, read-only)**
 

@@ -9,51 +9,62 @@
 set -euo pipefail
 apps="${SMOKE_APPS_DIR:-/Applications}"
 
-fail() {
+fail()
+{
   echo "::error::$*"
   exit 1
 }
 
-warn() {
+warn()
+{
   echo "::warning::$*"
 }
 
-baseline() {
+baseline()
+{
   local tap="$1" cask="$2" app="$3" taps trust casks owner
   owner="${tap%%/*}/"
   taps=$(brew tap)
-  if grep -qxF "${tap}" <<< "${taps}"; then
+  if grep -qxF "${tap}" <<<"${taps}"
+  then
     fail "baseline: ${tap} is already tapped"
   fi
   trust=$(brew trust --json=v1) || fail "baseline: 'brew trust --json=v1' failed; this Homebrew may predate brew trust"
-  jq -e 'type == "object"' <<< "${trust}" > /dev/null 2>&1 ||
+  jq -e 'type == "object"' <<<"${trust}" >/dev/null 2>&1 ||
     fail "baseline: 'brew trust --json=v1' printed no JSON; cannot prove the trust list is clean"
-  if jq -e --arg p "${owner}" '[.. | strings | select(startswith($p))] | length > 0' <<< "${trust}" > /dev/null; then
+  if jq -e --arg p "${owner}" '[.. | strings | select(startswith($p))] | length > 0' <<<"${trust}" >/dev/null
+  then
     fail "baseline: Homebrew already trusts entries under ${owner}: ${trust}"
   fi
   casks=$(brew list --cask -1)
-  if grep -qxF "${cask}" <<< "${casks}"; then
+  if grep -qxF "${cask}" <<<"${casks}"
+  then
     fail "baseline: cask ${cask} is already installed"
   fi
   [[ ! -e "${apps}/${app}" ]] || fail "baseline: ${apps}/${app} already exists"
   echo "baseline clean: ${tap} not tapped, no trust under ${owner}, ${cask} not installed, no ${apps}/${app}"
 }
 
-contains() {
-  local tap="$1" sha="$2" repo
+contains()
+{
+  local tap="$1" sha="$2" repo top physical head
   repo=$(brew --repository "${tap}")
-  [[ "$(git -C "${repo}" rev-parse --show-toplevel 2> /dev/null)" == "$(cd "${repo}" && pwd -P)" ]] ||
+  top=$(git -C "${repo}" rev-parse --show-toplevel 2>/dev/null) ||
     fail "tap ${tap} at ${repo} is not a git clone"
-  git -C "${repo}" merge-base --is-ancestor "${sha}" HEAD ||
-    fail "tap ${tap} at $(git -C "${repo}" rev-parse HEAD) does not contain ${sha}"
-  echo "tap ${tap} at $(git -C "${repo}" rev-parse HEAD) contains ${sha}"
+  physical=$(cd "${repo}" && pwd -P) || fail "cannot resolve tap directory ${repo}"
+  [[ "${top}" == "${physical}" ]] || fail "tap ${tap} at ${repo} is not a git clone"
+  head=$(git -C "${repo}" rev-parse HEAD) || fail "cannot read HEAD for tap ${tap} at ${repo}"
+  git -C "${repo}" merge-base --is-ancestor "${sha}" "${head}" ||
+    fail "tap ${tap} at ${head} does not contain ${sha}"
+  echo "tap ${tap} at ${head} contains ${sha}"
 }
 
-verify() {
+verify()
+{
   local tap="$1" cask="$2" app="$3" bundle_id="$4" info version installed plist id short out
   info=$(brew info --cask --json=v2 "${tap}/${cask}")
-  version=$(jq -r '.casks[0].version // ""' <<< "${info}")
-  installed=$(jq -r '.casks[0].installed // ""' <<< "${info}")
+  version=$(jq -r '.casks[0].version // ""' <<<"${info}")
+  installed=$(jq -r '.casks[0].installed // ""' <<<"${info}")
   [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "cask version '${version}' is not a stable x.y.z"
   [[ "${installed}" == "${version}" ]] || fail "installed version '${installed}' is not the cask version ${version}"
   plist="${apps}/${app}/Contents/Info.plist"
@@ -62,10 +73,12 @@ verify() {
   short=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${plist}")
   [[ "${id}" == "${bundle_id}" ]] || fail "bundle identifier is '${id}', expected ${bundle_id}"
   [[ "${short}" == "${version}" ]] || fail "app version is '${short}', cask version is ${version}"
-  if ! out=$(codesign --verify --deep --strict "${apps}/${app}" 2>&1); then
+  if ! out=$(codesign --verify --deep --strict "${apps}/${app}" 2>&1)
+  then
     warn "codesign --verify --deep --strict failed for ${apps}/${app}: ${out}"
   fi
-  if ! out=$(xcrun stapler validate "${apps}/${app}" 2>&1); then
+  if ! out=$(xcrun stapler validate "${apps}/${app}" 2>&1)
+  then
     warn "no stapled notarization ticket on ${apps}/${app}: ${out}"
   fi
   echo "verified ${tap}/${cask} ${version}: ${apps}/${app} is ${id} ${short}"

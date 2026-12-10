@@ -10,7 +10,7 @@ trap 'rm -rf "${work}"' EXIT
 mkdir -p "${work}/bin" "${work}/apps"
 
 # Stub brew: answers come from STUB_* variables.
-cat >"${work}/bin/brew" <<'STUB'
+cat > "${work}/bin/brew" << 'STUB'
 #!/usr/bin/env bash
 case "$1 ${2:-}" in
   "tap ") printf '%s' "${STUB_TAPS:-}" ;;
@@ -21,39 +21,35 @@ case "$1 ${2:-}" in
   *) echo "stub brew: unexpected $*" >&2; exit 99 ;;
 esac
 STUB
-printf '#!/usr/bin/env bash\nexit "${STUB_CODESIGN_RC:-0}"\n' >"${work}/bin/codesign"
-printf '#!/usr/bin/env bash\nexit "${STUB_STAPLER_RC:-0}"\n' >"${work}/bin/xcrun"
+printf '#!/usr/bin/env bash\nexit "${STUB_CODESIGN_RC:-0}"\n' > "${work}/bin/codesign"
+printf '#!/usr/bin/env bash\nexit "${STUB_STAPLER_RC:-0}"\n' > "${work}/bin/xcrun"
 chmod +x "${work}/bin/"*
 export PATH="${work}/bin:${PATH}" SMOKE_APPS_DIR="${work}/apps"
 
 empty_trust='{"taps":[],"formulae":[],"casks":[],"commands":[]}'
 info_ok='{"casks":[{"version":"3.1.0","installed":"3.1.0"}]}'
-make_app()
-{ # make_app <bundle-id> <short-version>
+make_app() { # make_app <bundle-id> <short-version>
   rm -rf "${work}/apps/TimeTug.app"
   mkdir -p "${work}/apps/TimeTug.app/Contents"
   /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string $1" \
-    -c "Add :CFBundleShortVersionString string $2" "${work}/apps/TimeTug.app/Contents/Info.plist" >/dev/null
+    -c "Add :CFBundleShortVersionString string $2" "${work}/apps/TimeTug.app/Contents/Info.plist" > /dev/null
 }
 
 passed=0 failed=0
 # check <name> <expected exit> <expected output substring> -- <smoke args...>  (environment set by caller via env)
-check()
-{
+check() {
   local name="$1" want_rc="$2" want_out="$3" out rc
   shift 4
   out=$("${smoke}" "$@" 2>&1)
   rc=$?
-  if [[ ${rc} -eq ${want_rc} && "${out}" == *"${want_out}"* ]]
-  then
+  if [[ ${rc} -eq ${want_rc} && "${out}" == *"${want_out}"* ]]; then
     passed=$((passed + 1))
   else
     failed=$((failed + 1))
     echo "FAIL: ${name}: exit ${rc} (want ${want_rc}), output: ${out}"
   fi
 }
-reset()
-{
+reset() {
   export STUB_TAPS=$'homebrew/cask\n' STUB_TRUST="${empty_trust}" STUB_TRUST_RC=0 STUB_CASKS=$'other\n' \
     STUB_INFO="${info_ok}" STUB_REPO="" STUB_CODESIGN_RC=0 STUB_STAPLER_RC=0
   rm -rf "${work}/apps/TimeTug.app"
@@ -139,8 +135,7 @@ check "verify: no ticket warns" 0 "::warning::no stapled notarization ticket" --
 reset
 check "usage" 1 "usage:" -- bogus
 
-if [[ ${failed} -ne 0 ]]
-then
+if [[ ${failed} -ne 0 ]]; then
   echo "FAILED: ${failed} of $((passed + failed)) tests"
   exit 1
 fi

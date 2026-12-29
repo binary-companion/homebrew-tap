@@ -1,5 +1,7 @@
 # Binary Companion Homebrew tap
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/binary-companion/homebrew-tap/badge)](https://scorecard.dev/viewer/?uri=github.com/binary-companion/homebrew-tap)
+
 Homebrew casks for apps from Binary Companion.
 
 ```bash

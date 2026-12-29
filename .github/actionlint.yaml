@@ -5,3 +5,14 @@
 config-variables:
   - BREW_COMMIT_CLIENT_ID
   - APP_ID
+
+# actionlint 1.7.12 (the version Homebrew ships to `brew style`) does not know
+# the `cache-mode` workflow key and reports it as unexpected. The key is valid,
+# so ignore that one false positive, in that one workflow. See
+# https://github.com/ossf/scorecard-action#workflow-linters
+# The leading `**/` is needed because `brew style` passes this file paths inside
+# the installed tap, which need not be relative to the tap root.
+paths:
+  "**/.github/workflows/scorecard.yml":
+    ignore:
+      - 'unexpected key "cache-mode"'

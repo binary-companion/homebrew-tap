@@ -1,6 +1,7 @@
 # Binary Companion Homebrew tap
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/binary-companion/homebrew-tap/badge)](https://scorecard.dev/viewer/?uri=github.com/binary-companion/homebrew-tap)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19027/baseline)](https://www.bestpractices.dev/projects/19027)
 [![OSPS Baseline](https://github.com/binary-companion/homebrew-tap/actions/workflows/osps-baseline.yml/badge.svg?branch=main)](https://github.com/binary-companion/homebrew-tap/actions/workflows/osps-baseline.yml)
 
 Homebrew casks for apps from Binary Companion.
